@@ -59,7 +59,7 @@ const publicDir = publicDirCandidates.find((dir) => fs.existsSync(path.join(dir,
 
 if (publicDir) {
   app.use(express.static(publicDir, { index: false, maxAge: "1d" }));
-  app.get("*", (req, res, next) => {
+  app.get("/{*splat}", (req, res, next) => {
     if (req.path.startsWith("/api")) {
       next();
       return;

@@ -1,0 +1,41 @@
+# Render Blueprint for Card Market
+# https://render.com/docs/blueprint-spec
+#
+# 1. Push this repo to GitHub / GitLab
+# 2. Render Dashboard → New → Blueprint → connect the repo
+# 3. Set EXTERNAL_DATABASE_URL (Supabase) in the dashboard
+# 4. Deploy
+#
+# Use plan: starter so the service stays always-on (seller import worker).
+# Free tier sleeps after ~15 min of inactivity.
+
+services:
+  - type: web
+    name: card-market
+    runtime: node
+    plan: starter
+    region: oregon
+
+    rootDir: .
+
+    buildCommand: |
+      corepack enable
+      pnpm install --frozen-lockfile
+      pnpm --filter @workspace/card-marketplace run build
+      pnpm --filter @workspace/api-server run build
+
+    startCommand: pnpm --filter @workspace/api-server run start
+
+    healthCheckPath: /api/healthz
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EXTERNAL_DATABASE_URL
+        sync: false
+      - key: TRON_GRID_API_KEY
+        sync: false
+      - key: LOG_LEVEL
+        value: info
+
+    autoDeployTrigger: commit

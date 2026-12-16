@@ -1,0 +1,750 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: seller
+    description: Seller inventory operations
+  - name: admin
+    description: Admin marketplace operations
+  - name: support
+    description: Customer and admin support tickets
+  - name: wallet
+    description: Wallet and deposit operations
+paths:
+  /seller/imports:
+    get:
+      operationId: listSellerImports
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: List recent seller voucher imports
+      responses:
+        "200":
+          description: Recent imports for the authenticated seller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerImportList"
+    post:
+      operationId: createSellerImport
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: Start receiving a seller voucher import
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerImportInput"
+      responses:
+        "201":
+          description: Import created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerImportResponse"
+  /seller/imports/{id}/batches:
+    post:
+      operationId: appendSellerImportBatch
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: Persist one bounded batch of voucher records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerImportBatchInput"
+      responses:
+        "200":
+          description: Batch safely accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receivedVouchers]
+                properties:
+                  receivedVouchers: { type: integer }
+  /seller/imports/{id}/complete:
+    post:
+      operationId: completeSellerImport
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: Queue a fully received import for background processing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerImportResponse"
+  /seller/imports/{id}:
+    get:
+      operationId: getSellerImport
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: Read progress for a seller voucher import
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerImportResponse"
+  /seller/listings/pricing-by-bin:
+    patch:
+      operationId: updateSellerPricesByBin
+      tags: [seller]
+      security:
+        - SellerSessionCookie: []
+      summary: Update prices for a seller's voucher BIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerPricesByBinInput"
+      responses:
+        "200":
+          description: Matching listings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerPricesByBinResponse"
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      responses:
+        "200":
+          description: Admin dashboard totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+  /admin/market:
+    get:
+      operationId: getAdminMarket
+      tags: [admin]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [ALL, AVAILABLE, SOLD, VALID, INVALID] }
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Marketplace listings for review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminMarket" }
+  /admin/sellers:
+    get:
+      operationId: getAdminSellers
+      tags: [admin]
+      responses:
+        "200":
+          description: Seller directory and balances
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSellers" }
+  /admin/customers:
+    get:
+      operationId: getAdminCustomers
+      tags: [admin]
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - name: pageSize
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paged customer directory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCustomers" }
+  /admin/withdrawals:
+    get:
+      operationId: getAdminWithdrawals
+      tags: [admin]
+      responses:
+        "200":
+          description: Seller payout requests for review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminWithdrawals" }
+  /admin/sellers/{sellerId}/restriction:
+    patch:
+      operationId: setSellerPostingRestriction
+      tags: [admin]
+      parameters:
+        - name: sellerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SellerPostingRestrictionInput" }
+      responses:
+        "200":
+          description: Seller posting restriction updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SellerPostingRestrictionResponse" }
+  /tickets:
+    get:
+      operationId: getMyTickets
+      tags: [support]
+      responses:
+        "200":
+          description: The current customer's ticket list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTicketsResponse"
+    post:
+      operationId: createSupportTicket
+      tags: [support]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportTicketInput"
+      responses:
+        "201":
+          description: Support ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicketThread"
+  /tickets/{ticketId}:
+    get:
+      operationId: getMySupportTicket
+      tags: [support]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: A customer's support ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicketThread"
+  /tickets/{ticketId}/messages:
+    post:
+      operationId: replyToMySupportTicket
+      tags: [support]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketMessageInput"
+      responses:
+        "201":
+          description: Customer reply created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketMessage"
+  /admin/tickets:
+    get:
+      operationId: getAdminTickets
+      tags: [support]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [ALL, OPEN, WAITING_CUSTOMER] }
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Admin support ticket queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTicketsResponse"
+  /admin/tickets/{ticketId}:
+    get:
+      operationId: getAdminTicket
+      tags: [support]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Admin support ticket thread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTicketThread"
+  /admin/tickets/{ticketId}/messages:
+    post:
+      operationId: replyToAdminTicket
+      tags: [support]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketMessageInput"
+      responses:
+        "201":
+          description: Admin reply created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketMessage"
+  /wallet/deposit-details:
+    get:
+      operationId: getWalletDepositDetails
+      tags: [wallet]
+      responses:
+        "200":
+          description: Shared receiving addresses for supported crypto networks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletDepositDetails"
+  /wallet/deposits/confirm:
+    post:
+      operationId: confirmCryptoDeposit
+      tags: [wallet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CryptoDepositConfirmationInput"
+      responses:
+        "200":
+          description: Deposit verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoDepositConfirmation"
+        "400":
+          description: Invalid transaction, network, asset, or amount
+        "409":
+          description: Transaction already credited to another account
+  /wallet/tron/deposits/confirm:
+    post:
+      operationId: confirmTronDeposit
+      tags: [wallet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TronDepositConfirmationInput"
+      responses:
+        "200":
+          description: Deposit verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TronDepositConfirmation"
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  securitySchemes:
+    SellerSessionCookie:
+      type: apiKey
+      in: cookie
+      name: card_market_seller_session
+  schemas:
+    SellerImport:
+      type: object
+      required: [id, totalVouchers, receivedVouchers, processedVouchers, inserted, rejected, duplicates, status, createdAt]
+      properties:
+        id: { type: string }
+        totalVouchers: { type: integer }
+        receivedVouchers: { type: integer }
+        processedVouchers: { type: integer }
+        inserted: { type: integer }
+        rejected: { type: integer }
+        duplicates: { type: integer }
+        status: { type: string, enum: [RECEIVING, PROCESSING, COMPLETED, FAILED] }
+        lastError: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    SellerImportList:
+      type: object
+      required: [imports]
+      properties:
+        imports:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerImport"
+    SellerImportResponse:
+      type: object
+      required: [import]
+      properties:
+        import:
+          $ref: "#/components/schemas/SellerImport"
+    SellerImportInput:
+      type: object
+      required: [totalVouchers, price, refundPolicy]
+      properties:
+        totalVouchers: { type: integer, minimum: 1, maximum: 1000000 }
+        price: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        refundPolicy: { type: string, enum: [REFUNDABLE, NON-REFUNDABLE] }
+    SellerImportBatchInput:
+      type: object
+      required: [startIndex, rows]
+      properties:
+        startIndex: { type: integer, minimum: 0 }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items:
+            type: object
+            additionalProperties: true
+    AdminOverview:
+      type: object
+      required: [sellerCount, activeListings, soldListings, invalidListings, lifetimeSales, pendingWithdrawals, pendingWithdrawalAmount, transfersEnabled]
+      properties:
+        sellerCount: { type: integer }
+        activeListings: { type: integer }
+        soldListings: { type: integer }
+        invalidListings: { type: integer }
+        lifetimeSales: { type: number }
+        pendingWithdrawals: { type: integer }
+        pendingWithdrawalAmount: { type: number }
+        transfersEnabled: { type: boolean }
+    AdminMarketListing:
+      type: object
+      required: [id, sellerId, sellerName, sellerEmail, title, price, status, originalLine, refundAllowed, createdAt]
+      properties:
+        id: { type: string }
+        sellerId: { type: string }
+        sellerName: { type: string }
+        sellerEmail: { type: string }
+        title: { type: string }
+        price: { type: number }
+        status: { type: string }
+        originalLine: { type: string }
+        refundAllowed: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    AdminMarket:
+      type: object
+      required: [listings]
+      properties:
+        listings:
+          type: array
+          items: { $ref: "#/components/schemas/AdminMarketListing" }
+    AdminSellerRecord:
+      type: object
+      required: [id, displayName, email, postingRestricted, activeListings, soldListings, invalidListings, lifetimeSales, availableBalance, pendingWithdrawalAmount, saleCount]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email: { type: string }
+        postingRestricted: { type: boolean }
+        activeListings: { type: integer }
+        soldListings: { type: integer }
+        invalidListings: { type: integer }
+        lifetimeSales: { type: number }
+        availableBalance: { type: number }
+        pendingWithdrawalAmount: { type: number }
+        saleCount: { type: integer }
+    AdminSellers:
+      type: object
+      required: [sellers]
+      properties:
+        sellers:
+          type: array
+          items: { $ref: "#/components/schemas/AdminSellerRecord" }
+    AdminCustomerRecord:
+      type: object
+      required: [id, username, email, createdAt, orderCount, voucherCount, lifetimeSpend, walletBalance, lastPurchaseAt]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        email: { type: string }
+        createdAt: { type: string, format: date-time }
+        orderCount: { type: integer }
+        voucherCount: { type: integer }
+        lifetimeSpend: { type: number }
+        walletBalance: { type: number }
+        lastPurchaseAt: { type: ["string", "null"], format: date-time }
+    AdminCustomers:
+      type: object
+      required: [customers, total, page, pageSize]
+      properties:
+        customers:
+          type: array
+          items: { $ref: "#/components/schemas/AdminCustomerRecord" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    AdminWithdrawalRecord:
+      type: object
+      required: [id, sellerId, sellerName, sellerEmail, amount, payoutNetwork, payoutAddress, status, createdAt]
+      properties:
+        id: { type: string }
+        sellerId: { type: string }
+        sellerName: { type: string }
+        sellerEmail: { type: string }
+        amount: { type: number }
+        payoutNetwork: { type: string }
+        payoutAddress: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminWithdrawals:
+      type: object
+      required: [withdrawals, transfersEnabled]
+      properties:
+        withdrawals:
+          type: array
+          items: { $ref: "#/components/schemas/AdminWithdrawalRecord" }
+        transfersEnabled: { type: boolean }
+    SellerPostingRestrictionInput:
+      type: object
+      required: [restricted]
+      properties:
+        restricted: { type: boolean }
+    SellerPostingRestrictionResponse:
+      type: object
+      required: [sellerId, postingRestricted]
+      properties:
+        sellerId: { type: string }
+        postingRestricted: { type: boolean }
+    TicketMessage:
+      type: object
+      required: [id, senderRole, senderName, body, createdAt]
+      properties:
+        id: { type: string }
+        senderRole: { type: string }
+        senderName: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+    MyTicketSummary:
+      type: object
+      required: [id, subject, status, createdAt, updatedAt, lastMessagePreview, lastMessageAt, messageCount]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastMessagePreview: { type: string }
+        lastMessageAt: { type: string, format: date-time }
+        messageCount: { type: integer }
+    MyTicketsResponse:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          items: { $ref: "#/components/schemas/MyTicketSummary" }
+    SupportTicketThread:
+      type: object
+      required: [id, subject, status, createdAt, updatedAt, messages]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/TicketMessage" }
+    AdminTicketCustomer:
+      type: object
+      required: [id, username, email]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        email: { type: string }
+    AdminTicketSummary:
+      type: object
+      required: [id, subject, status, createdAt, updatedAt, lastMessagePreview, lastMessageAt, messageCount, customer]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastMessagePreview: { type: string }
+        lastMessageAt: { type: string, format: date-time }
+        messageCount: { type: integer }
+        customer: { $ref: "#/components/schemas/AdminTicketCustomer" }
+    AdminTicketsResponse:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          items: { $ref: "#/components/schemas/AdminTicketSummary" }
+    AdminTicketThread:
+      type: object
+      required: [id, subject, status, createdAt, updatedAt, customer, messages]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        customer: { $ref: "#/components/schemas/AdminTicketCustomer" }
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/TicketMessage" }
+    SupportTicketInput:
+      type: object
+      required: [subject, message]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 160 }
+        message: { type: string, minLength: 1, maxLength: 5000 }
+    TicketMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 5000 }
+    SellerPricesByBinInput:
+      type: object
+      required: [bin, price]
+      properties:
+        bin: { type: string, pattern: "^[0-9]{6}$" }
+        price: { type: number, minimum: 0.01, maximum: 1000000, multipleOf: 0.01 }
+    SellerPricesByBinResponse:
+      type: object
+      required: [bin, price, updatedCount]
+      properties:
+        bin: { type: string }
+        price: { type: number }
+        updatedCount: { type: integer }
+    WalletDepositDetails:
+      type: object
+      required: [network, receiveAddress, assets]
+      properties:
+        network: { type: string, enum: [TRON] }
+        receiveAddress: { type: string }
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/CryptoDepositAddress"
+    CryptoDepositAddress:
+      type: object
+      required: [asset, network, networkLabel, address]
+      properties:
+        asset: { type: string, enum: [BTC, USDT, ETH, LTC, SOL] }
+        network: { type: string, enum: [BITCOIN, BEP20, TRC20, ERC20, ETHEREUM, LITECOIN, SOLANA] }
+        networkLabel: { type: string }
+        address: { type: string }
+    CryptoDepositConfirmationInput:
+      type: object
+      required: [transactionId, asset, network, amount]
+      properties:
+        transactionId: { type: string, minLength: 1, maxLength: 128 }
+        asset: { type: string, enum: [BTC, USDT, ETH, LTC, SOL] }
+        network: { type: string, enum: [BITCOIN, BEP20, TRC20, ERC20, ETHEREUM, LITECOIN, SOLANA] }
+        amount: { type: string, minLength: 1, maxLength: 40 }
+    CryptoDepositConfirmation:
+      type: object
+      required: [status, transactionId, asset, network, amount, creditedUsd, walletBalance, message]
+      properties:
+        status: { type: string, enum: [PENDING, CREDITED] }
+        transactionId: { type: string }
+        asset: { type: ["string", "null"], enum: [BTC, USDT, ETH, LTC, SOL, null] }
+        network: { type: ["string", "null"], enum: [BITCOIN, BEP20, TRC20, ERC20, ETHEREUM, LITECOIN, SOLANA, null] }
+        amount: { type: ["string", "null"] }
+        creditedUsd: { type: ["number", "null"] }
+        walletBalance: { type: number }
+        message: { type: ["string", "null"] }
+    TronDepositConfirmationInput:
+      type: object
+      required: [transactionId, asset, amount]
+      properties:
+        transactionId: { type: string, minLength: 64, maxLength: 64 }
+        asset: { type: string, enum: [TRX, USDT] }
+        amount: { type: string, minLength: 1, maxLength: 40 }
+    TronDepositConfirmation:
+      type: object
+      required: [status, transactionId, asset, network, amount, creditedUsd, walletBalance, message]
+      properties:
+        status: { type: string, enum: [PENDING, CREDITED] }
+        transactionId: { type: string }
+        asset: { type: ["string", "null"], enum: [TRX, USDT, null] }
+        network: { type: ["string", "null"], enum: [TRON, TRC20, null] }
+        amount: { type: ["string", "null"] }
+        creditedUsd: { type: ["number", "null"] }
+        walletBalance: { type: number }
+        message: { type: ["string", "null"] }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

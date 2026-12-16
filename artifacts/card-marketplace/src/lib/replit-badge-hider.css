@@ -1,0 +1,31 @@
+#replit-badge,
+#replit-pill-host,
+.__replco,
+.replit-badge,
+[data-cy="replit-badge"],
+[class*="replit" i][class*="badge" i],
+[id*="replit" i][id*="badge" i],
+a[href*="replit.com/badge" i],
+a[href*="replit.com" i].replit-badge,
+a[href*="replit.com" i][class~="replit-badge" i],
+a[href*="replit.com" i][class*="badge" i],
+a[href*="replit.com" i][aria-label*="badge" i],
+a[href*="replit.com" i][title*="badge" i],
+a[href*="replit.com" i][aria-label*="made with replit" i],
+a[href*="replit.com" i][title*="made with replit" i],
+a[href*="replit.com" i]:has(img[alt*="made with replit" i]),
+a[href*="replit.com" i]:has(img[alt="replit" i]),
+iframe#replit-badge,
+iframe.replit-badge,
+iframe[src*="replit" i][src*="badge" i],
+iframe[src*="replit.com" i][src*="badge" i],
+iframe[src*="replit.com" i][title*="badge" i],
+iframe[title*="replit" i][title*="badge" i],
+iframe[title*="made with replit" i] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

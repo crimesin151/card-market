@@ -1,0 +1,34 @@
+The API also caps each request at 10,000 records and 32 MB; the client is supposed to retry smaller batches when a request is too large
+
+the seller should just paste their 1 million voucher the system should accept the million voucher then start proecessing them using the cap limits the sellers part is done and should not come back and paste as he already pasted and the system was left handling the processing this is to make seller work easier
+
+also the deposit address keeps saying wait yet i already added an adress but when i publish app the adress doesnt show up
+
+also a seller repoted that their seller account was refusing login
+
+pls fix
+
+Free
+13 minutes ago
+Reviewing voucher information
+
+Reviewing voucher information
+I’ll change the upload so pasting is a one-time handoff and processing can continue from saved server-side work, then trace why the deposit address isn’t reaching the published app and why seller login is failing. I’ll check the existing storage and auth paths first so these fixes use the app’s current setup.
+
+
+10 actions
+I’ve confirmed the upload needs a server-owned job, not just smaller requests from the seller’s browser. I’m now tracing the published deposit-address source and the seller login/session checks; I’ll fix those paths alongside the upload handoff.
+
+
+52 actions
+I found two concrete causes: the published address is read only from TRON_RECEIVE_ADDRESS, which isn’t configured in any environment here, and this workspace currently has no active publication/production database to inspect. The seller sign-in screen does send the seller account type correctly; I’m checking the auth failure against the session code while I design the durable upload queue.
+
+
+46 actions
+The durable import tables, seller endpoints, and background worker are in place. I’m connecting the upload screen to them now, then I’ll verify migrations, seller sign-in tests, and the configured deposit-address behavior.
+
+
+95 actions
+
+Worked for 10 minutes
+You've reached your daily free quota limit. It will reset at 12:00 AM UTC.

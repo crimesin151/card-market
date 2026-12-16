@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Card Market"
+description = "A marketplace web app for browsing card and voucher listings, managing seller activity, and accessing account and support features."
+version = "1.0.0"
+id = "artifacts/card-marketplace"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24889
+
+[services.development]
+run = "pnpm --filter @workspace/card-marketplace run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/card-marketplace", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/card-marketplace/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24889"
+BASE_PATH = "/"
